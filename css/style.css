@@ -1,0 +1,355 @@
+:root{
+  --navy:#0a2e5c; --navy-2:#0e3d78; --biru:#1c5fa8; --emas:#f2b705;
+  --bg:#f3f6fa; --panel:#fff; --ink:#1b2733; --muted:#5b6b7b; --line:#d7dee7; --aktif:#e8f1fb;
+  --font:"Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;font-family:var(--font);color:var(--ink);background:var(--bg);font-size:15px}
+:focus-visible{outline:3px solid var(--emas);outline-offset:2px}
+.lewati{position:absolute;left:-999px;top:0;background:#fff;color:var(--navy);padding:8px 12px;z-index:3000}
+.lewati:focus{left:8px;top:8px}
+
+/* kop */
+.kop{flex:none;display:flex;align-items:center;gap:14px;padding:10px 18px;background:var(--navy);color:#fff;border-bottom:4px solid var(--emas)}
+#tombol-menu{display:grid;place-items:center;width:38px;height:38px;border:1px solid rgba(255,255,255,.35);border-radius:6px;background:transparent;color:#fff;cursor:pointer}
+#tombol-menu:hover{background:var(--navy-2)}
+.logo{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#fff;color:var(--navy);flex:none;overflow:hidden}
+.logo img{width:100%;height:100%;object-fit:contain;padding:3px}
+.logo [hidden]{display:none}
+.judul {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    min-width: 0;
+    height: 100%;
+}
+
+.judul h1 {
+    margin: 0;
+    font-size: 1.3rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.judul .sub {
+    margin-top: 2px;
+    font-size: .82rem;
+    color: #cfe0f5;
+}
+/* tata letak */
+.isi{flex:1;min-height:0;display:flex;position:relative}
+#peta{flex:1;min-width:0;height:100%;background:#dfe5ec}
+
+/* menu */
+#menu{width:304px;flex:none;overflow-y:auto;background:var(--panel);border-right:1px solid var(--line);z-index:1000}
+#menu.tutup{display:none}
+#menu details{border-bottom:1px solid var(--line)}
+#menu summary{list-style:none;cursor:pointer;padding:12px 14px;font-weight:600;color:var(--navy);display:flex;align-items:center;gap:10px}
+#menu summary::-webkit-details-marker{display:none}
+#menu summary:hover{background:var(--bg)}
+#menu summary .ik{width:30px;height:30px;border-radius:6px;background:var(--aktif);color:var(--biru);display:grid;place-items:center;flex:none}
+#menu summary .nm{flex:1}
+#menu summary .jml{font-size:.72rem;font-weight:600;color:#fff;background:var(--biru);border-radius:10px;padding:1px 8px}
+#menu summary .jml:empty{display:none}
+#menu summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s;margin-right:4px}
+#menu details[open]>summary::after{transform:rotate(45deg)}
+#menu details[open]>summary{background:var(--aktif)}
+.daftar{padding:6px 14px 12px 54px}
+.item{display:flex;align-items:center;gap:8px;padding:5px 0}
+.item label{display:flex;align-items:center;gap:9px;cursor:pointer;flex:1;line-height:1.3}
+.item input{accent-color:var(--biru);margin:0;width:16px;height:16px;flex:none}
+.item.mati{color:#7d8a98}
+.item.mati label{cursor:not-allowed}
+.ket{display:block;font-size:.74rem;color:var(--muted)}
+.tag{font-size:.68rem;background:#eef1f5;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.segera{padding:10px 14px 16px 54px;color:var(--muted);font-size:.86rem}
+.sumber{font-size:.76rem;color:var(--muted);padding:0 0 6px}
+
+/* legenda */
+.legenda{position:absolute;right:12px;bottom:12px;z-index:900;width:210px;max-height:45%;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--biru);border-radius:4px;box-shadow:0 2px 8px rgba(10,46,92,.2);font-size:.82rem}
+.legenda h2{margin:0;padding:8px 10px;font-size:.85rem;color:var(--navy);border-bottom:1px solid var(--line)}
+.legenda .grup{padding:6px 10px}
+.legenda .grup b{display:block;margin-bottom:3px;font-weight:600}
+.legenda .baris{display:flex;align-items:center;gap:8px;padding:1px 0}
+.legenda .kotak{width:14px;height:14px;border-radius:2px;border:2px solid;flex:none}
+
+/* nama wilayah di peta */
+.label-wilayah{background:none;border:0;pointer-events:none}
+.label-wilayah span{display:block;transform:translate(-50%,-50%);white-space:nowrap;color:#fff;font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:14px;text-shadow:0 0 2px #000,0 0 3px #000,1px 1px 2px #000,-1px -1px 2px #000}
+.legenda .kotak.gelap{border-width:0;box-shadow:inset 0 0 0 2px #fff}
+
+/* citra satelit digelapkan sedikit agar garis putih menonjol */
+.ubin-gelap{filter:brightness(.78) saturate(.9)}
+
+/* nama Wilayah Sungai (gaya SISDA: ungu muda, rata tengah, turun baris) */
+.label-ws{background:none;border:0;pointer-events:none}
+.judul .sub{font-size:.72rem} 
+
+.tip-das{font-family:var(--font);font-size:.82rem;line-height:1.35;color:var(--ink);border:1px solid var(--line);border-left:4px solid var(--biru);border-radius:3px;box-shadow:0 1px 6px rgba(10,46,92,.3)}
+
+/* peta */
+.leaflet-control-zoom a{color:var(--navy)!important}
+.leaflet-bar{border:1px solid var(--line)!important;box-shadow:0 1px 4px rgba(10,46,92,.25)!important}
+.tombol-rumah a{display:grid!important;place-items:center;width:30px;height:30px;cursor:pointer;background:#fff;color:var(--navy)}
+
+/* kaki */
+.kaki{flex:none;display:flex;justify-content:space-between;gap:16px;padding:6px 18px;background:var(--navy);color:#cfe0f5;font-size:.78rem;border-top:3px solid var(--emas)}
+#koordinat{font-variant-numeric:tabular-nums}
+
+@media(max-width:700px){
+  .kop{padding:8px 12px;gap:10px}
+  .judul h1{font-size:1.05rem}
+  .judul .sub,.judul .instansi{font-size:.72rem}
+  #menu{position:absolute;left:0;top:0;bottom:0;width:86%;max-width:330px;box-shadow:3px 0 12px rgba(0,0,0,.3)}
+  .legenda{width:170px;max-height:35%}
+  #kaki-sumber{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* tautan ke Peta 3D di menu */
+.tautan-3d{display:inline-block;margin:2px 0 8px;padding:7px 14px;border-radius:6px;background:var(--biru);color:#fff;font-weight:600;font-size:.86rem;text-decoration:none}
+.tautan-3d:hover{background:var(--navy-2)}
+
+/* TOMBOL LOGIN HEADER */
+.btn-login {
+    margin-left: auto;
+    padding: 10px 20px;
+    background: #ffffff;
+    color: #12345b;
+    border: none;
+    border-radius: 7px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.btn-login:hover {
+    background: #e4edf7;
+}
+
+/* BACKGROUND MODAL */
+.login-modal {
+    display: none;
+    position: fixed;
+    z-index: 9999;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    justify-content: center;
+    align-items: center;
+}
+
+/* KOTAK LOGIN */
+.login-box {
+    position: relative;
+    width: 350px;
+    max-width: calc(100% - 32px);
+    padding: 30px;
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+}
+
+.login-box h2 {
+    margin: 0 0 8px;
+    color: #12345b;
+    text-align: center;
+}
+
+.login-box p {
+    margin-bottom: 25px;
+    color: #64748b;
+    text-align: center;
+    font-size: 13px;
+}
+
+.login-box label {
+    display: block;
+    margin: 12px 0 6px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.login-box input {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    outline: none;
+}
+
+.login-box input:focus {
+    border-color: #12345b;
+}
+
+/* TOMBOL MASUK */
+.btn-masuk {
+    width: 100%;
+    margin-top: 22px;
+    padding: 12px;
+    background: #12345b;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.btn-masuk:hover {
+    background: #1c477a;
+}
+
+/* TOMBOL TUTUP */
+.close-login {
+    position: absolute;
+    top: 10px;
+    right: 14px;
+    background: none;
+    border: none;
+    font-size: 25px;
+    cursor: pointer;
+    color: #64748b;
+}
+
+/* HEADER BIRU TUA */
+.kop {
+    background: #0b2e59;
+    color: #ffffff;
+}
+/* LOGO HORIZONTAL */
+.logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    height: auto;
+    background: transparent;
+    border-radius: 0;
+    padding: 0;
+    flex-shrink: 0;
+}
+
+/* UKURAN LOGO */
+.logo img {
+    display: block;
+    width: 180px;
+    height: 55px;
+    object-fit: contain;
+}
+
+/* SEMBUNYIKAN LOGO SVG LAMA */
+.logo svg {
+    display: none;
+}
+.logo img {
+    display: block;
+    width: 180px;
+    height: 55px;
+    object-fit: contain;
+}
+
+/* ===== KOP PUTIH DENGAN 3 LOGO (Jawa Barat · DSDA · UPTD PSDA) ===== */
+.kop{background:#ffffff!important;color:var(--navy)!important;border-bottom:1px solid #dfe5ec!important;box-shadow:0 1px 4px rgba(10,46,92,.08);gap:16px}
+#tombol-menu{border-color:#cfd8e3;color:var(--navy)}
+#tombol-menu:hover{background:#eef3f8}
+.logo-deret{display:flex;align-items:center;gap:16px;flex:none}
+.logo-deret img{display:block;width:auto;object-fit:contain}
+.logo-deret .l-jabar{height:54px}
+.logo-deret .l-dsda{height:34px}
+.logo-deret .l-psda{height:46px}
+.pemisah{width:1px;align-self:stretch;margin:4px 2px;background:#d5dce4;flex:none}
+.kop .judul{display:flex;flex-direction:column;line-height:1.2}
+.kop .judul .instansi{display:block;font-size:.72rem;font-weight:700;letter-spacing:.06em;color:#c9a227;text-transform:uppercase}
+.kop .judul h1{margin:2px 0;font-size:1.3rem;font-weight:800;color:var(--navy)}
+.kop .judul .sub{font-size:.8rem;color:#6b7785}
+.btn-login{background:var(--navy);color:#fff}
+.btn-login:hover{background:var(--navy-2)}
+@media(max-width:900px){
+  .logo-deret .l-dsda,.logo-deret .l-psda{display:none}
+}
+@media(max-width:700px){
+  .logo-deret .l-jabar{height:40px}
+  .kop .judul h1{font-size:1.05rem}
+}
+
+/* kaki putih, serasi dengan kop */
+.kaki{background:#ffffff!important;color:#4a5a6b!important;border-top:1px solid #dfe5ec!important;box-shadow:0 -1px 4px rgba(10,46,92,.06)}
+
+
+/* fokus wilayah (menu Situ): nama wilayah lain tampil redup di atas kabut, wilayah terpilih tetap putih */
+#peta.fokus .label-ws{display:none}
+#peta.fokus .label-wilayah span{color:#5a6c88;text-shadow:0 0 3px #fff,0 0 5px #fff,0 0 7px #fff}
+#peta.fokus.s-kota-bogor .label-wilayah.w-kota-bogor span,
+#peta.fokus.s-kabupaten-bogor .label-wilayah.w-kabupaten-bogor span,
+#peta.fokus.s-kota-depok .label-wilayah.w-kota-depok span,
+#peta.fokus.s-kota-bekasi .label-wilayah.w-kota-bekasi span,
+#peta.fokus.s-kabupaten-bekasi .label-wilayah.w-kabupaten-bekasi span{color:#fff;text-shadow:0 0 2px #000,0 0 3px #000,1px 1px 2px #000,-1px -1px 2px #000}
+
+/* popup situ: koordinat, tombol salin, dan tautan peta */
+.koor-aksi{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.salin-koor,.buka-peta{font:inherit;font-size:.74rem;font-weight:600;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--navy);cursor:pointer;text-decoration:none;line-height:1.3}
+.salin-koor:hover,.buka-peta:hover{background:var(--aktif);border-color:#bcd7ee}
+
+/* popup situ: judul, lencana status, lokasi, info berpasangan, catatan */
+.popup-situ{min-width:240px}
+.ps-judul{font-weight:800;font-size:1.02rem;line-height:1.25;color:var(--navy);padding-right:14px}
+.lencana{display:inline-flex;align-items:center;margin:7px 0 2px;padding:2px 11px 2px 8px;border:1px solid var(--w);border-radius:999px;font-size:.7rem;font-weight:700;color:var(--ink);background:#fff}
+.lencana::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--w);margin-right:6px}
+.ps-lokasi{font-size:.78rem;color:var(--muted);margin:5px 0 9px}
+.ps-info{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:0;padding-top:9px;border-top:1px solid var(--line);font-size:.8rem}
+.ps-info dt{color:var(--muted);font-weight:600}
+.ps-info dd{margin:0;font-weight:600;color:var(--ink)}
+.mut{color:var(--muted);font-weight:500}
+.mono{font-family:var(--mono);font-size:.76rem}
+.catatan{margin-top:10px;padding:6px 10px;border-left:3px solid var(--emas);background:#fbf6e6;border-radius:6px;font-size:.78rem;line-height:1.4;color:#5b4a14}
+
+/* irigasi: ikon & label bendung */
+.ikon-bendung{background:none;border:0}
+.ikon-bendung span{display:block;width:13px;height:13px;margin:4px;border:2px solid #fff;transform:rotate(45deg);box-shadow:0 0 3px rgba(0,0,0,.7)}
+.leaflet-tooltip.label-bendung{background:rgba(255,255,255,.94);border:1px solid #6a3fb5;border-radius:4px;color:#3b1f7a;font-weight:700;font-size:.72rem;padding:1px 6px;box-shadow:none}
+.leaflet-tooltip.label-bendung::before{display:none}
+#peta.zoom-jauh .label-bendung{display:none}
+
+/* label nama situ: tampil permanen tanpa kotak, terbaca di atas citra satelit */
+.leaflet-tooltip.label-situ{background:none;border:0;box-shadow:none;padding:0;color:#fff;font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:12px;white-space:nowrap;text-shadow:0 0 2px #000,0 0 3px #000,1px 1px 2px #000,-1px -1px 2px #000}
+.leaflet-tooltip.label-situ::before{display:none}
+.leaflet-tooltip.label-situ.label-tersembunyi{visibility:hidden}
+
+/* ===== legenda bisa dilipat ===== */
+.legenda h2{padding:0}
+.tbl-legenda{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;width:100%;padding:8px 10px;cursor:pointer;font-weight:700;color:var(--navy)}
+.tbl-legenda:focus-visible{outline:3px solid var(--emas);outline-offset:-3px}
+.legenda.lipat .grup{display:none}
+.legenda.lipat h2{border-bottom:0}
+
+/* ===== tampilan HP ===== */
+@media(max-width:700px){
+  .kop{padding:6px 10px;gap:8px}
+  #tombol-menu{width:34px;height:34px}
+  .logo-deret{gap:8px}
+  .logo-deret .l-jabar{height:36px}
+  .pemisah{display:none}
+  .kop .judul{flex:1;min-width:0}
+  .kop .judul .instansi{display:none}
+  .kop .judul h1{font-size:1rem;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kop .judul .sub{font-size:.7rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .btn-login{padding:7px 12px;font-size:13px}
+  #menu{z-index:1200}
+  .legenda{width:180px;max-height:40%;font-size:.76rem}
+  .kaki{padding:5px 10px}
+}
+
+/* item menu berupa tautan (Bhumi ATR) */
+.item .tautan-item{color:var(--biru);font-weight:600;text-decoration:none}
+.item .tautan-item:hover{text-decoration:underline}
+.item .tautan-item + .ket{display:block;font-size:.78rem;color:#6b7a8c;margin-top:2px}
+
+/* kaki: satu baris; sumber yang panjang dipotong "…" (teks lengkap muncul saat kursor diarahkan) */
+.kaki{align-items:center}
+#koordinat{flex:none;white-space:nowrap}
+#kaki-sumber{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+/* item tautan Bhumi: nama di atas, keterangan di bawah */
+.item:has(.tautan-item){display:block;padding-left:calc(16px + 9px + var(--item-pl, 0px))}

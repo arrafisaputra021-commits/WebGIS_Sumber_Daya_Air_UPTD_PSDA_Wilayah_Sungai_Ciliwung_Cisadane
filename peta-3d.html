@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<!--
+  PETA 3D BODEBEK
+  Relief dari DEMNAS (BIG) + basemap pilihan + batas, WS, DAS, sungai (data/*.js) dan situ (data/situ/situ.shp).
+  Harus dibuka lewat Live Server (http://...), tidak bisa dengan klik dua kali, karena ubin ketinggian
+  diambil lewat jaringan. Pustaka: MapLibre GL JS (butuh internet saat dibuka).
+  Ubin ketinggian: data/terrain/{z}/{x}/{y}.png (terrain-RGB, dibuat tools/bangun_terrain.py).
+-->
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Peta 3D · UPTD PSDA CILCIS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <style>
+    :root { --biru: #1c5fa8; --tua: #0a2e5c; --abu: #5b6b78; --garis: #dde4ea; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; font-family: 'Public Sans', system-ui, sans-serif; color: #1d2b36; }
+    body { display: flex; flex-direction: column; }
+    /* kop & kaki: sama dengan peta 2D */
+    .kop { flex: none; display: flex; align-items: center; gap: 16px; padding: 10px 18px; background: #fff; color: var(--tua);
+      border-bottom: 1px solid #dfe5ec; box-shadow: 0 1px 4px rgba(10,46,92,.08); position: relative; z-index: 3; }
+    .logo-deret { display: flex; align-items: center; gap: 16px; flex: none; }
+    .logo-deret img { display: block; width: auto; object-fit: contain; }
+    .logo-deret .l-jabar { height: 54px; }
+    .logo-deret .l-dsda { height: 34px; }
+    .logo-deret .l-psda { height: 46px; }
+    .pemisah { width: 1px; align-self: stretch; margin: 4px 2px; background: #d5dce4; flex: none; }
+    .kop .judul { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+    .kop .judul .instansi { font-size: .72rem; font-weight: 700; letter-spacing: .06em; color: #c9a227; text-transform: uppercase; }
+    .kop .judul h1 { margin: 2px 0; font-size: 1.3rem; font-weight: 800; color: var(--tua); }
+    .kop .judul .sub { font-size: .8rem; color: #6b7785; }
+    .tbl-2d { margin-left: auto; padding: 10px 18px; background: var(--tua); color: #fff; border-radius: 7px; font-size: 14px; font-weight: 700;
+      text-decoration: none; flex-shrink: 0; }
+    .tbl-2d:hover { background: #0e3d78; }
+    .isi { position: relative; flex: 1; min-height: 0; }
+    .kaki { flex: none; display: flex; justify-content: space-between; gap: 16px; padding: 6px 18px; background: #fff; color: #4a5a6b;
+      font-size: .78rem; border-top: 1px solid #dfe5ec; box-shadow: 0 -1px 4px rgba(10,46,92,.06); }
+    #tinggiKursor { font-variant-numeric: tabular-nums; }
+    @media (max-width: 900px) { .logo-deret .l-dsda, .logo-deret .l-psda { display: none; } }
+    @media (max-width: 700px) { .logo-deret .l-jabar { height: 40px; } .kop .judul h1 { font-size: 1.05rem; } .kop { gap: 10px; padding: 8px 12px; } .kaki-sumber { display: none; } }
+    #peta { position: absolute; inset: 0; background: #dfe7ec; }
+    .panel {
+      position: absolute; top: 12px; left: 12px; z-index: 2; width: 290px; max-height: calc(100% - 24px); overflow: auto;
+      background: rgba(255,255,255,.96); border-radius: 14px; box-shadow: 0 4px 18px rgba(0,0,0,.18); padding: 14px 16px 12px;
+    }
+    .panel h1 { font-size: 17px; margin: 0 0 2px; color: var(--tua); }
+    .panel { border: 1px solid #dfe5ec; }
+    .panel .sub { margin: 0 0 10px; font-size: 12.5px; color: var(--abu); }
+    .panel h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--abu); margin: 14px 0 6px; }
+    .kembali { display: inline-block; font-size: 13px; color: var(--biru); text-decoration: none; margin-bottom: 8px; font-weight: 600; }
+    .kembali:hover { text-decoration: underline; }
+    .pilih { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pilih button, .lokasi button {
+      font: inherit; font-size: 13px; border: 1px solid var(--garis); background: #fff; border-radius: 999px;
+      padding: 5px 11px; cursor: pointer; color: #1d2b36;
+    }
+    .pilih button[aria-pressed="true"] { background: var(--biru); border-color: var(--biru); color: #fff; }
+    .pilih button:hover, .lokasi button:hover { border-color: var(--biru); }
+    .lokasi { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .lokasi button { border-radius: 8px; }
+    .gerak { margin: 0 0 6px; padding-left: 18px; font-size: 12.5px; color: var(--abu); line-height: 1.55; }
+    .gerak b { color: #1d2b36; font-weight: 600; }
+    label.cek { display: flex; align-items: center; gap: 8px; font-size: 13.5px; margin: 5px 0; cursor: pointer; }
+    label.cek i { display: inline-block; width: 18px; height: 4px; border-radius: 2px; }
+    label.cek i.titik { width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #0e7cc4; }
+    .geser { font-size: 13px; }
+    .geser input { width: 100%; }
+    .ket { font-size: 11.5px; color: var(--abu); line-height: 1.45; margin: 10px 0 0; }
+    .peringatan {
+      position: absolute; inset: 0; z-index: 5; display: none; align-items: center; justify-content: center;
+      background: rgba(11,60,93,.92); color: #fff; padding: 24px; text-align: center; font-size: 15px; line-height: 1.6;
+    }
+    .peringatan div { max-width: 520px; }
+    .peringatan code { background: rgba(255,255,255,.15); padding: 1px 5px; border-radius: 4px; }
+    .maplibregl-popup-content { font-family: inherit; font-size: 13px; border-radius: 10px; padding: 10px 12px; }
+    .maplibregl-popup-content b { color: var(--tua); font-size: 14px; }
+    .maplibregl-popup-content table { border-collapse: collapse; margin-top: 4px; }
+    .maplibregl-popup-content td { padding: 1px 8px 1px 0; vertical-align: top; }
+    .maplibregl-popup-content td:first-child { color: var(--abu); }
+    .lokasi button[aria-pressed="true"] { background: var(--biru); border-color: var(--biru); color: #fff; }
+    .panel select { width: 100%; font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid var(--garis); border-radius: 8px; margin-top: 6px; background: #fff; }
+    .info-wilayah { font-size: 12.5px; margin: 6px 0 0; color: var(--abu); line-height: 1.45; }
+    .info-wilayah b { color: var(--tua); }
+    .panel-kepala { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .tbl-lipat { display: none; flex: none; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--biru); background: #eef3f8;
+      border: 1px solid var(--garis); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+    .panel.lipat .panel-isi { display: none; }
+    .panel.lipat .sub { margin-bottom: 0; }
+    @media (max-width: 700px) {
+      .panel { top: 8px; left: 8px; width: calc(100% - 64px); max-height: calc(100% - 16px); padding: 10px 12px; }
+      .tbl-lipat { display: inline-block; }
+      .kop .pemisah, .kop .judul .instansi { display: none; }
+      .kop .judul { flex: 1; }
+      .kop .judul h1, .kop .judul .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .kop .judul h1 { font-size: 1rem; margin: 0; }
+      .kop .judul .sub { font-size: .7rem; }
+      .logo-deret .l-jabar { height: 36px; }
+      .tbl-2d { padding: 7px 12px; font-size: 13px; }
+      .kaki { padding: 5px 10px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="kop">
+    <div class="logo-deret" aria-label="Logo instansi">
+      <img src="img/logo-jabar.png" alt="Logo Provinsi Jawa Barat" class="l-jabar">
+      <img src="img/logo-dsda.png" alt="Logo Dinas Sumber Daya Air Jawa Barat" class="l-dsda">
+      <img src="img/logo-psda.png" alt="Logo UPTD PSDA WS Ciliwung-Cisadane" class="l-psda">
+    </div>
+    <span class="pemisah" aria-hidden="true"></span>
+    <div class="judul">
+      <span class="instansi">PROVINSI JAWA BARAT</span>
+      <h1>UPTD PSDA CILCIS</h1>
+      <span class="sub">WS Ciliwung - Cisadane · Peta 3D</span>
+    </div>
+    <a class="tbl-2d" href="index.html">← Peta 2D</a>
+  </header>
+
+  <div class="isi">
+  <div id="peta"></div>
+
+  <aside class="panel" id="panel" aria-label="Pengaturan peta 3D">
+    <div class="panel-kepala">
+      <div>
+        <h1>Peta 3D Bodebek</h1>
+        <p class="sub">Relief dari DEMNAS (BIG).</p>
+      </div>
+      <button type="button" class="tbl-lipat" id="tblLipat" aria-expanded="true" aria-controls="panelIsi">Tutup</button>
+    </div>
+    <div class="panel-isi" id="panelIsi">
+    <ul class="gerak">
+      <li><b>Dua jari geser kiri–kanan</b>: putar 360°</li>
+      <li><b>Dua jari geser atas–bawah</b>: miringkan</li>
+      <li><b>Cubit</b>: perbesar/perkecil</li>
+      <li><b>Klik tahan + seret</b>: geser peta</li>
+    </ul>
+
+    <h2>Basemap</h2>
+    <div class="pilih" id="pilihDasar"></div>
+
+    <h2>Layer</h2>
+    <label class="cek"><input type="checkbox" data-layer="batas" checked><i style="background:#fff;box-shadow:0 0 0 1.5px #39444c"></i>Batas kabupaten/kota</label>
+    <label class="cek"><input type="checkbox" data-layer="ws"><i style="background:#b026e8"></i>Wilayah Sungai</label>
+    <label class="cek"><input type="checkbox" data-layer="das"><i style="background:linear-gradient(90deg,#ffb74d,#aed581,#ba68c8)"></i>Batas DAS</label>
+    <label class="cek"><input type="checkbox" data-layer="sungai" checked><i style="background:#29b6f6"></i>Sungai (orde 1–3)</label>
+    <label class="cek"><input type="checkbox" data-layer="situ" checked><i class="titik" style="background:#1f78b4"></i>Sebaran situ</label>
+    <label class="cek"><input type="checkbox" data-layer="bayangan" checked><i style="background:linear-gradient(90deg,#555,#eee)"></i>Bayangan relief</label>
+
+    <h2>Kelipatan tinggi</h2>
+    <div class="geser"><input type="range" id="kelipatan" min="1" max="4" step="0.25" value="1.5" aria-label="Kelipatan tinggi"> <span id="nilaiKelipatan">1,5×</span></div>
+
+    <h2>Lompat ke</h2>
+    <div class="lokasi" id="lokasi"></div>
+    <p class="info-wilayah" id="infoWilayah">Pilih wilayah, atau klik wilayahnya langsung di peta, untuk menampilkan wilayah itu saja.</p>
+
+    <p class="ket">
+      Ketinggian: DEMNAS BIG (resolusi asli ±8 m), diperkecil ke ±35 m supaya ringan; DEMNAS memuat tinggi bangunan &amp; pohon, jadi permukaan kota sedikit lebih tinggi daripada tanahnya.
+      Kelipatan tinggi di atas 1× sengaja melebih-lebihkan relief supaya bentuk lembah terbaca.
+      Batas, WS, DAS, sungai &amp; situ sama dengan peta 2D.
+    </p>
+    </div>
+  </aside>
+
+  <div class="peringatan" id="peringatan"><div></div></div>
+  </div>
+
+  <footer class="kaki">
+    <span id="tinggiKursor">Arahkan kursor ke peta</span>
+    <span class="kaki-sumber">Ketinggian: DEMNAS (BIG) · Batas: BIG · DAS: KLHK · Situ: UPTD PSDA & BBWS Ciliwung-Cisadane</span>
+  </footer>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://unpkg.com/shpjs@4.0.4/dist/shp.min.js"></script>
+  <script src="data/batas-kabkota.js"></script>
+  <script src="data/ws.js"></script>
+  <script src="data/das.js"></script>
+  <script src="data/sungai.js"></script>
+  <script src="data/situ.js"></script>
+  <script>
+  (() => {
+    'use strict';
+    const peringatan = (html) => {
+      const el = document.getElementById('peringatan');
+      el.firstElementChild.innerHTML = html; el.style.display = 'flex';
+    };
+    if (location.protocol === 'file:') {
+      peringatan('<b>Peta 3D perlu dibuka lewat Live Server.</b><br>Di VS Code klik <code>Go Live</code>, lalu buka <code>peta-3d.html</code> dari alamat <code>http://127.0.0.1:5500/…</code>. Ubin ketinggian tidak bisa dibaca peramban bila halaman dibuka dengan klik dua kali.<br><br><a href="index.html" style="color:#9fd3ff">← Kembali ke peta 2D</a>');
+      return;
+    }
+    if (!window.maplibregl) {
+      peringatan('<b>Pustaka peta 3D (MapLibre) tidak termuat.</b><br>Periksa sambungan internet, lalu muat ulang halaman.<br><br><a href="index.html" style="color:#9fd3ff">← Kembali ke peta 2D</a>');
+      return;
+    }
+    const cekGL = document.createElement('canvas');
+    if (!(cekGL.getContext('webgl2') || cekGL.getContext('webgl'))) {
+      peringatan('<b>Peramban ini tidak mendukung WebGL</b>, jadi peta 3D tidak bisa ditampilkan. Coba Chrome, Edge, atau Firefox versi terbaru.');
+      return;
+    }
+
+    const D = window.DATA || {};
+    // alamat mutlak folder proyek (MapLibre butuh URL ubin lengkap)
+    const DASAR = location.href.split('#')[0].split('?')[0].replace(/[^/]*$/, '');
+    const BATAS_DEM = [106.33, -6.90, 107.40, -5.85];
+    const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const ada = (v) => v !== null && v !== undefined && String(v).trim() !== '';
+
+    /* ---- Potong wilayah ----
+       Ubin ketinggian dibaca lewat protokol 'potong://<kunci>/{z}/{x}/{y}'. Bila satu wilayah dipilih, piksel di luar
+       wilayah itu dibuat setinggi 0 m, jadi relief di luar wilayah rata dan wilayah terpilih tampak seperti terpotong. */
+    const WILAYAH = {};            // kunci -> { nama, ket, cincin: [[ [lon,lat], ... ], ...], bbox }
+    const NOL = [1, 134, 160];     // 0 m dalam sandi terrain-RGB Mapbox: -10000 + (R*65536 + G*256 + B) * 0.1
+    function daftarWilayah(kunci, nama, ket, geom) {
+      const poli = geom.type === 'Polygon' ? [geom.coordinates] : geom.coordinates;
+      const cincin = [];
+      poli.forEach((p) => p.forEach((c) => cincin.push(c)));
+      const bbox = [180, 90, -180, -90];
+      poli.forEach((p) => p[0].forEach(([x, y]) => { bbox[0] = Math.min(bbox[0], x); bbox[1] = Math.min(bbox[1], y); bbox[2] = Math.max(bbox[2], x); bbox[3] = Math.max(bbox[3], y); }));
+      WILAYAH[kunci] = { nama, ket, cincin, luar: poli.map((p) => p[0]), bbox };
+    }
+    const keUbin = (lon, lat, z) => {
+      const n = 2 ** z, s = Math.sin(lat * Math.PI / 180);
+      return [(lon + 180) / 360 * n, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n];
+    };
+    const kanvasUbin = typeof OffscreenCanvas !== 'undefined' ? () => new OffscreenCanvas(256, 256)
+      : () => Object.assign(document.createElement('canvas'), { width: 256, height: 256 });
+    const kePng = (kv) => (kv.convertToBlob ? kv.convertToBlob({ type: 'image/png' }) : new Promise((r) => kv.toBlob(r, 'image/png')));
+    maplibregl.addProtocol('potong', async (params, abort) => {
+      const [, kunci, z, x, y] = params.url.match(/^potong:\/\/([^/]+)\/(\d+)\/(\d+)\/(\d+)/);
+      const r = await fetch(`${DASAR}data/terrain/${z}/${x}/${y}.png`, { signal: abort.signal });
+      if (!r.ok) throw new Error(`ubin ketinggian ${z}/${x}/${y} tidak ada`);
+      const asli = await r.arrayBuffer();
+      const w = WILAYAH[kunci];
+      if (!w) return { data: asli };
+      // posisi ubin dalam derajat untuk cek cepat: seluruhnya di dalam/di luar kotak batas wilayah
+      const Z = Number(z), X = Number(x), Y = Number(y), n = 2 ** Z;
+      const lon0 = X / n * 360 - 180, lon1 = (X + 1) / n * 360 - 180;
+      const lat0 = Math.atan(Math.sinh(Math.PI * (1 - 2 * (Y + 1) / n))) * 180 / Math.PI;
+      const lat1 = Math.atan(Math.sinh(Math.PI * (1 - 2 * Y / n))) * 180 / Math.PI;
+      const diLuar = lon1 < w.bbox[0] || lon0 > w.bbox[2] || lat1 < w.bbox[1] || lat0 > w.bbox[3];
+      // topeng wilayah (tanpa anti-alias: ambang 50%)
+      const kt = kanvasUbin(), ct = kt.getContext('2d');
+      if (!diLuar) {
+        ct.beginPath();
+        w.cincin.forEach((c) => c.forEach(([lon, lat], i) => {
+          const [ux, uy] = keUbin(lon, lat, Z);
+          const px = (ux - X) * 256, py = (uy - Y) * 256;
+          if (i) ct.lineTo(px, py); else ct.moveTo(px, py);
+        }));
+        ct.fillStyle = '#000'; ct.fill('evenodd');
+      }
+      const topeng = ct.getImageData(0, 0, 256, 256).data;
+      const kv = kanvasUbin(), cv = kv.getContext('2d', { willReadFrequently: true });
+      const bmp = await createImageBitmap(new Blob([asli], { type: 'image/png' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+      cv.drawImage(bmp, 0, 0);
+      const img = cv.getImageData(0, 0, 256, 256), d = img.data;
+      for (let i = 0; i < d.length; i += 4) {
+        if (topeng[i + 3] < 128) { d[i] = NOL[0]; d[i + 1] = NOL[1]; d[i + 2] = NOL[2]; d[i + 3] = 255; }
+      }
+      cv.putImageData(img, 0, 0);
+      return { data: await (await kePng(kv)).arrayBuffer() };
+    });
+
+    const esri = (layanan) => [`https://server.arcgisonline.com/ArcGIS/rest/services/${layanan}/MapServer/tile/{z}/{y}/{x}`];
+    const DASAR_PETA = [
+      { id: 'satelit', nama: 'Satelit', sumber: { tiles: esri('World_Imagery'), maxzoom: 18, attribution: 'Citra &copy; Esri, Maxar, Earthstar Geographics' } },
+      { id: 'terrain', nama: 'Terrain', sumber: { tiles: ['https://tile.opentopomap.org/{z}/{x}/{y}.png'], maxzoom: 17, attribution: 'Map data &copy; OpenStreetMap, SRTM | Style &copy; OpenTopoMap' } },
+      { id: 'osm', nama: 'OSM', sumber: { tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], maxzoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' } },
+      { id: 'historis', nama: 'Peta Historis', ket: 'Peta Belanda (arsip historis), sama dengan peta 2D',
+        sumber: { tiles: esri('Canvas/World_Light_Gray_Base'), maxzoom: 16, attribution: 'Tiles &copy; Esri' },
+        tambahan: [
+          { id: 'belanda', tiles: [`${DASAR}data/peta-belanda/{z}/{x}/{y}.jpg`], minzoom: 9, maxzoom: 13, bounds: [106.39, -6.80, 107.23, -5.98],
+            attribution: 'Peta Belanda (arsip historis)' }
+        ] },
+      { id: 'polos', nama: 'Polos', sumber: null }
+    ];
+
+    const style = {
+      version: 8,
+      sources: {
+        dem: { type: 'raster-dem', tiles: ['potong://semua/{z}/{x}/{y}'], tileSize: 256, encoding: 'mapbox',
+          minzoom: 8, maxzoom: 12, bounds: BATAS_DEM, attribution: 'Ketinggian: DEMNAS, Badan Informasi Geospasial' },
+        demBayangan: { type: 'raster-dem', tiles: ['potong://semua/{z}/{x}/{y}'], tileSize: 256, encoding: 'mapbox',
+          minzoom: 8, maxzoom: 12, bounds: BATAS_DEM }
+      },
+      layers: [{ id: 'latar', type: 'background', paint: { 'background-color': '#eef2f4' } }]
+    };
+    DASAR_PETA.forEach((b) => {
+      if (b.sumber) {
+        style.sources[`dasar-${b.id}`] = { type: 'raster', tileSize: 256, ...b.sumber };
+        style.layers.push({ id: `dasar-${b.id}`, type: 'raster', source: `dasar-${b.id}`, layout: { visibility: 'none' } });
+      }
+      (b.tambahan || []).forEach((t) => {
+        const { id, ...s } = t;
+        style.sources[`dasar-${id}`] = { type: 'raster', tileSize: 256, ...s };
+        style.layers.push({ id: `dasar-${b.id}-${id}`, type: 'raster', source: `dasar-${id}`, layout: { visibility: 'none' } });
+      });
+    });
+    style.layers.push({
+      id: 'bayangan', type: 'hillshade', source: 'demBayangan',
+      paint: { 'hillshade-exaggeration': 0.45, 'hillshade-shadow-color': '#33404a', 'hillshade-highlight-color': '#ffffff', 'hillshade-accent-color': '#5b6b78' }
+    });
+
+    const peta = new maplibregl.Map({
+      container: 'peta', style,
+      center: [106.84, -6.62], zoom: 10.2, pitch: 62, bearing: -18, maxPitch: 80,
+      minZoom: 7.5, maxZoom: 17, maxBounds: [[105.9, -7.4], [107.9, -5.4]],
+      attributionControl: { compact: true }
+    });
+    peta.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+    peta.addControl(new maplibregl.FullscreenControl(), 'top-right');
+    peta.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
+
+    let kelipatan = 1.5;
+    const simpan = (k, v) => { try { localStorage.setItem(`webgis3d-${k}`, v); } catch (e) { /* abaikan */ } };
+    const baca = (k) => { try { return localStorage.getItem(`webgis3d-${k}`); } catch (e) { return null; } };
+
+    function pilihDasar(id) {
+      const b = DASAR_PETA.find((x) => x.id === id) || DASAR_PETA[0];
+      DASAR_PETA.forEach((x) => {
+        const tampil = x.id === b.id ? 'visible' : 'none';
+        if (x.sumber) peta.setLayoutProperty(`dasar-${x.id}`, 'visibility', tampil);
+        (x.tambahan || []).forEach((t) => peta.setLayoutProperty(`dasar-${x.id}-${t.id}`, 'visibility', tampil));
+      });
+      document.querySelectorAll('#pilihDasar button').forEach((t) => t.setAttribute('aria-pressed', String(t.dataset.id === b.id)));
+      simpan('dasar', b.id);
+    }
+
+    // layer yang dicentang di panel (dipakai juga saat layer baru selesai dimuat)
+    const KELOMPOK = { batas: ['batas-halo', 'batas'], ws: ['ws'], das: ['das-isi', 'das-garis'], sungai: ['sungai'], situ: ['situ'], bayangan: ['bayangan'] };
+    const tampilkah = (grup) => { const c = document.querySelector(`input[data-layer="${grup}"]`); return !c || c.checked ? 'visible' : 'none'; };
+    // layer baru selalu diletakkan di bawah topeng wilayah (bila topeng sudah ada)
+    const tambahLayer = (grup, def) => peta.addLayer({ ...def, layout: { ...(def.layout || {}), visibility: tampilkah(grup) } }, peta.getLayer('topeng') ? 'topeng' : undefined);
+
+    function popup(e, html) {
+      new maplibregl.Popup({ offset: 8, maxWidth: '300px' }).setLngLat(e.lngLat).setHTML(html).addTo(peta);
+    }
+    function bisaDiklik(id, isi) {
+      peta.on('click', id, (e) => {
+        // fitur yang tertutup topeng (di luar wilayah terpilih) tidak membuka info
+        if (terpilih !== 'semua' && !dalamWilayah([e.lngLat.lng, e.lngLat.lat], WILAYAH[terpilih])) return;
+        // saat belum ada wilayah dipilih, klik di garis sungai dipakai untuk memilih wilayah (garis sungai terlalu rapat)
+        if (terpilih === 'semua' && id === 'sungai') return;
+        popup(e, isi(e.features[0].properties));
+      });
+      peta.on('mouseenter', id, () => { peta.getCanvas().style.cursor = 'pointer'; });
+      peta.on('mouseleave', id, () => { peta.getCanvas().style.cursor = ''; });
+    }
+
+    peta.on('load', () => {
+      // atribusi dilipat dulu (di HP teksnya menutupi bagian bawah peta); ketuk ikon (i) untuk membuka
+      if (window.matchMedia('(max-width: 700px)').matches) document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
+      peta.setTerrain({ source: 'dem', exaggeration: kelipatan });
+
+      // ---- DAS (warna sama dengan peta 2D) ----
+      if (D.das) {
+        const palet = ['#ffb74d', '#aed581', '#ba68c8', '#4dd0e1', '#f06292', '#fff176', '#9575cd', '#81c784', '#ff8a65', '#64b5f6', '#e0e0e0', '#a1887f'];
+        const warna = ['match', ['get', 'nama']];
+        D.das.features.forEach((f, i) => warna.push(f.properties.nama, palet[i % palet.length]));
+        warna.push('#cccccc');
+        peta.addSource('das', { type: 'geojson', data: D.das });
+        tambahLayer('das', { id: 'das-isi', type: 'fill', source: 'das', paint: { 'fill-color': warna, 'fill-opacity': 0.35 } });
+        tambahLayer('das', { id: 'das-garis', type: 'line', source: 'das', paint: { 'line-color': warna, 'line-width': 1.8 } });
+      }
+
+      // ---- Wilayah Sungai ----
+      if (D.ws) {
+        peta.addSource('ws', { type: 'geojson', data: D.ws });
+        tambahLayer('ws', { id: 'ws', type: 'line', source: 'ws', paint: { 'line-color': '#b026e8', 'line-width': 2.5 } });
+      }
+
+      // ---- Batas kabupaten/kota ----
+      if (D.admKabKota) {
+        peta.addSource('batas', { type: 'geojson', data: D.admKabKota });
+        tambahLayer('batas', { id: 'batas-halo', type: 'line', source: 'batas', paint: { 'line-color': '#22303a', 'line-width': 4.5, 'line-opacity': 0.55 } });
+        tambahLayer('batas', { id: 'batas', type: 'line', source: 'batas', paint: { 'line-color': '#ffffff', 'line-width': 2, 'line-dasharray': [4, 2] } });
+      }
+
+      // ---- Sungai orde 1–3 (warna sama dengan peta 2D) ----
+      if (D.sungai) {
+        peta.addSource('sungai', { type: 'geojson', data: D.sungai });
+        tambahLayer('sungai', {
+          id: 'sungai', type: 'line', source: 'sungai', layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: {
+            'line-color': ['match', ['to-number', ['get', 'orde'], 3], 1, '#4fc3f7', 2, '#29b6f6', '#81d4fa'],
+            'line-width': ['interpolate', ['linear'], ['zoom'],
+              9, ['match', ['to-number', ['get', 'orde'], 3], 1, 2.4, 2, 1.4, 0.8],
+              14, ['match', ['to-number', ['get', 'orde'], 3], 1, 6, 2, 3.5, 2]]
+          }
+        });
+        const huruf = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : 'Tanpa nama');
+        bisaDiklik('sungai', (p) => `<b>${esc(huruf(p.nama))}</b><br>Orde ${esc(p.orde)}${p.das ? `<br>DAS ${esc(p.das)}` : ''}`);
+      }
+
+      // ---- daftar wilayah yang bisa dipotong ----
+      (D.admKabKota ? D.admKabKota.features : []).forEach((f, i) => daftarWilayah(`adm${i}`, f.properties.nama, '', f.geometry));
+      // topeng: menutup semua area di luar wilayah terpilih (paling atas, di bawah garis wilayah)
+      peta.addSource('topeng', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      peta.addLayer({ id: 'topeng', type: 'fill', source: 'topeng', paint: { 'fill-color': '#eef2f4', 'fill-opacity': 1 } });
+      peta.addLayer({ id: 'topeng-garis', type: 'line', source: 'topeng', paint: { 'line-color': '#f2b705', 'line-width': 3 } });
+
+      pilihDasar(baca('dasar') || 'satelit');
+      muatSitu();
+      isiTombolWilayah();
+    });
+
+    // ---- Sebaran situ: dibaca dari shapefile yang sama dengan peta 2D ----
+    async function muatSitu() {
+      // utamakan data/situ.js (sama dengan peta 2D); shapefile hanya cadangan
+      if (D.situ && D.situ.features) { pasangSitu({ type: 'FeatureCollection', features: D.situ.features.filter((f) => f.geometry) }); return; }
+      if (typeof shp === 'undefined') { console.error('Library shpjs belum dimuat.'); return; }
+      try {
+        const ambil = async (ext, teks) => {
+          const r = await fetch(`${DASAR}data/situ/situ${ext}`);
+          if (!r.ok) throw new Error(`${r.status} data/situ/situ${ext}`);
+          return teks ? r.text() : r.arrayBuffer();
+        };
+        const [bShp, bDbf, prj] = await Promise.all([ambil('.shp'), ambil('.dbf'), ambil('.prj', true).catch(() => null)]);
+        const fc = shp.combine([shp.parseShp(bShp, prj || undefined), shp.parseDbf(bDbf)]);
+        fc.features = fc.features.filter((f) => f.geometry);
+        pasangSitu(fc);
+      } catch (e) { console.error('Gagal memuat situ', e); }
+    }
+    function pasangSitu(fc) {
+      {
+        peta.addSource('situ', { type: 'geojson', data: fc });
+        tambahLayer('situ', {
+          id: 'situ', type: 'circle', source: 'situ',
+          paint: {
+            'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 4, 14, 8],
+            'circle-color': ['match', ['get', 'Status'], 'Teridentifikasi', '#1f78b4', 'Hilang', '#e31a1c', '#888888'],
+            'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5, 'circle-pitch-alignment': 'map'
+          }
+        });
+        bisaDiklik('situ', (p) => {
+          const kLuas = Object.keys(p).find((k) => /^luas/i.test(k));
+          const baris = [
+            ['Desa', p.Desa], ['Kecamatan', p.Kecamatan], ['Kab/Kota', p.Kab_Kota], ['Status', p.Status],
+            ['Kondisi', ada(p.Kondisi_1) ? p.Kondisi_1 : p.Kondisi],
+            ['Luas KIB', kLuas && ada(p[kLuas]) ? `${Number(p[kLuas]).toLocaleString('id-ID')} m²` : null],
+            ['Satpel', p.Satpel_New]
+          ].filter(([, v]) => ada(v)).map(([k, v]) => `<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join('');
+          return `<b>Situ ${esc(ada(p.field_2) ? p.field_2 : '(tanpa nama)')}</b><table>${baris}</table>`;
+        });
+      }
+    }
+
+    // ---- pilih & potong wilayah ----
+    let terpilih = 'semua';
+    const elInfo = document.getElementById('infoWilayah');
+    const INFO_AWAL = elInfo.innerHTML;
+    const KAMERA_AWAL = { center: [106.86, -6.55], zoom: 9.4, pitch: 55, bearing: -10 };
+    // tombol "Lompat ke": Seluruh Bodebek + tiap kabupaten/kota (urutan tampil)
+    const URUTAN = ['Kabupaten Bogor', 'Kota Bogor', 'Kota Depok', 'Kabupaten Bekasi', 'Kota Bekasi'];
+    function isiTombolWilayah() {
+      const kunci = Object.keys(WILAYAH).sort((a, b) => {
+        const ia = URUTAN.indexOf(WILAYAH[a].nama), ib = URUTAN.indexOf(WILAYAH[b].nama);
+        return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+      });
+      const el = document.getElementById('lokasi');
+      el.innerHTML = `<button type="button" data-k="semua" aria-pressed="true">Seluruh Bodebek</button>` +
+        kunci.map((k) => `<button type="button" data-k="${k}" aria-pressed="false">${esc(WILAYAH[k].nama.replace(/^Kabupaten /, 'Kab. '))}</button>`).join('');
+      el.querySelectorAll('button').forEach((t) => t.addEventListener('click', () => pilihWilayah(t.dataset.k, true)));
+    }
+    function dalamCincin([x, y], c) {
+      let isi = false;
+      for (let i = 0, j = c.length - 1; i < c.length; j = i++) {
+        const [xi, yi] = c[i], [xj, yj] = c[j];
+        if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) isi = !isi;
+      }
+      return isi;
+    }
+    const dalamWilayah = (p, w) => w.cincin.reduce((isi, c) => (dalamCincin(p, c) ? !isi : isi), false);
+    function pilihWilayah(kunci, dariTombol) {
+      const w = WILAYAH[kunci];
+      terpilih = w ? kunci : 'semua';
+      const ubin = [`potong://${terpilih}/{z}/{x}/{y}`];
+      peta.getSource('dem').setTiles(ubin);
+      peta.getSource('demBayangan').setTiles(ubin);
+      // topeng = persegi besar dengan lubang seluas wilayah terpilih
+      peta.getSource('topeng').setData(w ? {
+        type: 'Feature', properties: {},
+        geometry: { type: 'Polygon', coordinates: [[[100, -12], [114, -12], [114, 0], [100, 0], [100, -12]], ...w.luar] }
+      } : { type: 'FeatureCollection', features: [] });
+      document.querySelectorAll('#lokasi button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === terpilih)));
+      if (w) {
+        elInfo.innerHTML = `<b>${esc(w.nama)}</b>${w.ket ? ` · ${esc(w.ket)}` : ''}<br>Klik di luar wilayah atau tombol “Seluruh Bodebek” untuk kembali.`;
+        const kam = peta.cameraForBounds([[w.bbox[0], w.bbox[1]], [w.bbox[2], w.bbox[3]]], { padding: { top: 60, bottom: 60, left: 330, right: 60 } });
+        if (kam) peta.flyTo({ ...kam, pitch: 55, bearing: peta.getBearing(), duration: 2000, essential: true });
+      } else {
+        elInfo.innerHTML = INFO_AWAL;
+        if (dariTombol) peta.flyTo({ ...KAMERA_AWAL, duration: 2000, essential: true });
+      }
+    }
+    // klik peta: pilih wilayah di bawah kursor (kecuali saat mengeklik titik situ, yang membuka info)
+    peta.on('click', (e) => {
+      const p = [e.lngLat.lng, e.lngLat.lat];
+      if (terpilih !== 'semua') {
+        if (!dalamWilayah(p, WILAYAH[terpilih])) pilihWilayah('semua');
+        return;
+      }
+      const lapis = ['situ'].filter((id) => peta.getLayer(id));
+      if (lapis.length && peta.queryRenderedFeatures(e.point, { layers: lapis }).length) return;
+      const k = Object.keys(WILAYAH).find((kk) => dalamWilayah(p, WILAYAH[kk]));
+      if (k) pilihWilayah(k);
+    });
+
+    // ---- panel ----
+    document.getElementById('pilihDasar').innerHTML = DASAR_PETA
+      .map((b) => `<button type="button" data-id="${b.id}" aria-pressed="false"${b.ket ? ` title="${b.ket}"` : ''}>${b.nama}</button>`).join('');
+    document.querySelectorAll('#pilihDasar button').forEach((t) => t.addEventListener('click', () => pilihDasar(t.dataset.id)));
+
+    document.querySelectorAll('input[data-layer]').forEach((c) => c.addEventListener('change', () => {
+      KELOMPOK[c.dataset.layer].forEach((id) => { if (peta.getLayer(id)) peta.setLayoutProperty(id, 'visibility', c.checked ? 'visible' : 'none'); });
+    }));
+
+    const geser = document.getElementById('kelipatan');
+    geser.addEventListener('input', () => {
+      kelipatan = Number(geser.value);
+      document.getElementById('nilaiKelipatan').textContent = `${String(kelipatan).replace('.', ',')}×`;
+      if (peta.getTerrain()) peta.setTerrain({ source: 'dem', exaggeration: kelipatan });
+    });
+
+    // ---- gerakan trackpad (tanpa tombol) ----
+    // Dua jari geser kiri-kanan = putar 360°, atas-bawah = miring, cubit = zoom (peramban mengirim cubit sebagai
+    // wheel + ctrlKey). Roda mouse biasa (langkah besar tanpa geser ke samping) tetap untuk zoom.
+    peta.scrollZoom.disable();
+    peta.dragRotate.enable(); peta.touchZoomRotate.enable(); peta.touchZoomRotate.enableRotation(); peta.keyboard.enable();
+    const kanvas = peta.getCanvasContainer();
+    let awalGes = null;
+    const rodaMouse = (e) => e.deltaMode === 1 || (e.deltaX === 0 && Math.abs(e.deltaY) >= 50 && Number.isInteger(e.deltaY));
+    kanvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      if (e.ctrlKey && awalGes) return;   // Safari: cubit sudah ditangani gesture event di bawah
+      const r = kanvas.getBoundingClientRect();
+      const titik = peta.unproject([e.clientX - r.left, e.clientY - r.top]);
+      if (e.ctrlKey || rodaMouse(e)) {
+        const laju = e.ctrlKey ? 0.012 : 0.0025;
+        peta.zoomTo(peta.getZoom() - e.deltaY * laju, { around: titik, duration: 0 });
+        return;
+      }
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) * 0.5) peta.setBearing(peta.getBearing() + e.deltaX * 0.35);
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX) * 0.5) peta.setPitch(Math.max(0, Math.min(80, peta.getPitch() + e.deltaY * 0.25)));
+    }, { passive: false });
+    // Safari di Mac: gerakan putar & cubit trackpad dikirim sebagai gesture event
+    kanvas.addEventListener('gesturestart', (e) => { e.preventDefault(); awalGes = { b: peta.getBearing(), z: peta.getZoom() }; });
+    kanvas.addEventListener('gesturechange', (e) => {
+      e.preventDefault();
+      if (!awalGes) return;
+      peta.jumpTo({ bearing: awalGes.b - e.rotation, zoom: awalGes.z + Math.log2(e.scale || 1) });
+    });
+    kanvas.addEventListener('gestureend', (e) => { e.preventDefault(); awalGes = null; });
+
+    // ---- panel bisa dilipat (di HP awalnya dilipat supaya peta terlihat) ----
+    const panel = document.getElementById('panel');
+    const tblLipat = document.getElementById('tblLipat');
+    const aturLipat = (lipat) => {
+      panel.classList.toggle('lipat', lipat);
+      tblLipat.textContent = lipat ? 'Pengaturan' : 'Tutup';
+      tblLipat.setAttribute('aria-expanded', String(!lipat));
+    };
+    aturLipat(window.matchMedia('(max-width: 700px)').matches);
+    tblLipat.addEventListener('click', () => aturLipat(!panel.classList.contains('lipat')));
+
+    // ---- petunjuk gerakan untuk layar sentuh ----
+    const sentuh = window.matchMedia('(hover: none)').matches;
+    if (sentuh) {
+      document.querySelector('.gerak').innerHTML = '<li><b>Dua jari putar</b>: putar 360°</li>'
+        + '<li><b>Dua jari geser atas–bawah</b>: miringkan</li><li><b>Cubit</b>: perbesar/perkecil</li><li><b>Satu jari</b>: geser peta</li>';
+    }
+
+    // ---- tinggi di bawah kursor (di HP: titik yang diketuk) ----
+    const tk = document.getElementById('tinggiKursor');
+    if (sentuh) tk.textContent = 'Ketuk peta untuk melihat ketinggian';
+    const tulisTinggi = (e) => {
+      // queryTerrainElevation sudah dikali kelipatan tinggi, jadi dibagi lagi
+      const hx = peta.getTerrain() && peta.queryTerrainElevation ? peta.queryTerrainElevation(e.lngLat) : null;
+      const h = hx == null ? null : hx / kelipatan;
+      const ll = `${Math.abs(e.lngLat.lat).toFixed(4)}° LS, ${e.lngLat.lng.toFixed(4)}° BT`;
+      tk.textContent = h == null ? ll : `${ll} · ±${Math.round(h).toLocaleString('id-ID')} m dpl`;
+    };
+    peta.on('mousemove', tulisTinggi);
+    peta.on('click', tulisTinggi);
+  })();
+  </script>
+</body>
+</html>
