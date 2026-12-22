@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel Admin · UPTD PSDA CILCIS</title>
+  <script>
+    /* belum login: kembali ke peta dan buka kotak login */
+    if (!sessionStorage.getItem('cilcisAdmin')) location.replace('index.html#login');
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <a class="lewati" href="#hal">Langsung ke isi</a>
+  <header class="a-kop">
+    <div class="a-logo">
+      <img src="img/logo-jabar.png" alt="Logo Provinsi Jawa Barat" class="l-jabar">
+      <img src="img/logo-dsda.png" alt="Logo Dinas Sumber Daya Air Jawa Barat" class="l-dsda">
+      <img src="img/logo-psda.png" alt="Logo UPTD PSDA WS Ciliwung-Cisadane" class="l-psda">
+    </div>
+    <span class="a-pemisah" aria-hidden="true"></span>
+    <div class="a-judul">
+      <span class="a-label">PANEL ADMIN</span>
+      <span class="a-nama">UPTD PSDA CILCIS</span>
+    </div>
+    <div class="a-pengguna">
+      <span class="a-avatar" id="avatar" aria-hidden="true">AD</span>
+      <span class="a-who"><b id="nama-admin">Admin</b><small id="peran-admin"></small></span>
+      <button type="button" class="tombol" id="keluar">Keluar</button>
+    </div>
+  </header>
+
+  <div class="a-isi">
+    <nav class="a-nav" aria-label="Menu admin">
+      <button type="button" data-hal="dashboard" class="aktif">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Dashboard</button>
+      <button type="button" data-hal="data">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8c3-2 6 2 9 0s6-2 9 0M3 14c3-2 6 2 9 0s6-2 9 0"/></svg>Data aset</button>
+      <button type="button" data-hal="ekspor">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg>Ekspor TMA &amp; PCH</button>
+      <button type="button" data-hal="riwayat">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Riwayat perubahan</button>
+      <span class="a-nav-garis" aria-hidden="true"></span>
+      <a href="index.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>Buka peta publik</a>
+    </nav>
+
+    <main id="hal" tabindex="-1">
+      <p class="a-prototipe"><b>Mode prototipe.</b> Perubahan data dan rekaman TMA/PCH disimpan di browser ini saja. Untuk dipakai bersama, perlu server dan database.</p>
+      <section id="hal-dashboard" aria-labelledby="j-dashboard"></section>
+      <section id="hal-data" aria-labelledby="j-data" hidden></section>
+      <section id="hal-ekspor" aria-labelledby="j-ekspor" hidden></section>
+      <section id="hal-riwayat" aria-labelledby="j-riwayat" hidden></section>
+    </main>
+  </div>
+
+  <div id="notif" class="notif" role="status" aria-live="polite" hidden></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="data/situ.js"></script>
+  <script src="https://unpkg.com/shpjs@4.0.4/dist/shp.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

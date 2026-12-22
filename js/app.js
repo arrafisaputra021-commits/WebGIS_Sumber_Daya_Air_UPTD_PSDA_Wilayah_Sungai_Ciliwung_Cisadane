@@ -62,6 +62,11 @@ document.getElementById('kaki-sumber').title = ID.sumber || '';   // teks lengka
   const ikon = (n) => `<span class="ik"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IKON[n] || IKON.layers}</svg></span>`;
 
   function item(it) {
+    // item yang punya isi = sub-menu yang bisa dibuka-tutup (mis. Sungai → Orde 1/2/3)
+    if (Array.isArray(it.isi)) {
+      return `<details class="sub" data-id="${it.id}"${it.buka ? ' open' : ''}><summary><span class="nm">${it.nama}</span><span class="jml"></span></summary>`
+        + `<div class="daftar-sub">${it.isi.map(item).join('')}</div></details>`;
+    }
     // item berupa tautan ke situs luar (mis. Bhumi ATR)
     if (it.url) return `<div class="item"><a class="tautan-item" href="${it.url}" target="_blank" rel="noopener">${it.nama} ↗</a>${it.ket ? `<span class="ket">${it.ket}</span>` : ''}</div>`;
     const ada = !!layerTerdaftar[it.id];
@@ -92,6 +97,7 @@ document.getElementById('kaki-sumber').title = ID.sumber || '';   // teks lengka
       const buka = (g.id in terbuka) ? terbuka[g.id] : g.buka;
       return `<details data-id="${g.id}"${buka ? ' open' : ''}><summary>${ikon(g.ikon)}<span class="nm">${g.nama}</span><span class="jml"></span></summary>${isiMenu(g)}</details>`;
     }).join('');
+    el.querySelectorAll('details.sub').forEach((d) => { if (d.dataset.id in terbuka) d.open = terbuka[d.dataset.id]; });
     el.querySelectorAll('input[data-layer]').forEach((k) => { k.checked = !!nyala[k.dataset.layer]; });
     ringkas();
   }
@@ -104,8 +110,15 @@ document.getElementById('kaki-sumber').title = ID.sumber || '';   // teks lengka
     });
     const kotak = document.getElementById('legenda');
     const aktifIds = Array.from(document.querySelectorAll('#menu input[data-layer]:checked')).map((k) => k.dataset.layer);
-    const grup = aktifIds.filter((id) => legendaLayer[id]).map((id) => {
+    /* layer dengan judul legenda sama (mis. Sungai orde 1/2/3) digabung jadi satu grup */
+    const gabung = [];
+    aktifIds.filter((id) => legendaLayer[id]).forEach((id) => {
       const lg = legendaLayer[id];
+      const ada = gabung.find((g) => g.judul === lg.judul);
+      if (ada) lg.isi.forEach((x) => { if (!ada.isi.some((y) => y.label === x.label)) ada.isi.push(x); });
+      else gabung.push({ judul: lg.judul, isi: lg.isi.slice() });
+    });
+    const grup = gabung.map((lg) => {
       return `<div class="grup"><b>${lg.judul}</b>${lg.isi.map((r) => `<div class="baris"><span class="kotak${r.gelap ? ' gelap' : ''}" style="border-color:${r.warna};background:${r.gelap ? '#2b3a4a' : r.warna + '22'}"></span>${r.label}</div>`).join('')}</div>`;
     });
     kotak.hidden = !grup.length;
@@ -212,24 +225,31 @@ document.getElementById('kaki-sumber').title = ID.sumber || '';   // teks lengka
 
   /* ---------- Sungai (orde 1 sampai 3) ---------- */
   const gayaSungai = { 1: { color: '#4fc3f7', weight: 3.2 }, 2: { color: '#29b6f6', weight: 1.8 }, 3: { color: '#81d4fa', weight: 1 } };
-  const sungaiLayer = L.geoJSON(window.DATA.sungai, {
-    pane: 'pSungai',
-    style: (f) => Object.assign({ opacity: .95, lineCap: 'round' }, gayaSungai[f.properties.orde]),
-    onEachFeature: (f, l) => {
-      const p = f.properties;
-      const nama = p.nama ? p.nama.charAt(0).toUpperCase() + p.nama.slice(1) : 'Tanpa nama';
-      l.bindTooltip(nama, { sticky: true });
-      l.bindPopup(`<b>${nama}</b><br>Orde ${p.orde}${p.das ? '<br>DAS ' + p.das : ''}`);
-    }
+  const LABEL_ORDE = { 1: 'Sungai orde 1 (utama)', 2: 'Sungai orde 2', 3: 'Sungai orde 3' };
+  const layerOrde = {};
+  [1, 2, 3].forEach((o) => {
+    layerOrde[o] = L.geoJSON(window.DATA.sungai, {
+      pane: 'pSungai',
+      filter: (f) => Number(f.properties.orde) === o,
+      style: () => Object.assign({ opacity: .95, lineCap: 'round' }, gayaSungai[o]),
+      onEachFeature: (f, l) => {
+        const p = f.properties;
+        const nama = p.nama ? p.nama.charAt(0).toUpperCase() + p.nama.slice(1) : 'Tanpa nama';
+        l.bindTooltip(nama, { sticky: true });
+        l.bindPopup(`<b>${nama}</b><br>Orde ${p.orde}${p.das ? '<br>DAS ' + p.das : ''}`);
+      }
+    });
+    // orde kecil di bawah, orde 1 (sungai utama) selalu di atas
+    layerOrde[o].on('add', () => [3, 2, 1].forEach((x) => { if (peta.hasLayer(layerOrde[x])) layerOrde[x].bringToFront(); }));
   });
-  Fitur.daftar('sungai', sungaiLayer, false, {
-    judul: 'Sungai',
-    isi: [
-      { warna: gayaSungai[1].color, label: 'Sungai orde 1 (utama)', gelap: true },
-      { warna: gayaSungai[2].color, label: 'Sungai orde 2', gelap: true },
-      { warna: gayaSungai[3].color, label: 'Sungai orde 3', gelap: true }
-    ]
+  [1, 2, 3].forEach((o) => {
+    Fitur.daftar('sungai-orde-' + o, layerOrde[o], false, {
+      judul: 'Sungai',
+      isi: [{ warna: gayaSungai[o].color, label: LABEL_ORDE[o], gelap: true }]
+    });
   });
+  const jmlOrde = [1, 2, 3].map((o) => layerOrde[o].getLayers().length);
+  console.log('sungai → orde 1/2/3:', jmlOrde.join(' / '), 'ruas');
 
   /* ---------- Batas Administrasi (sementara: Kabupaten/Kota) ----------
      Garis putih tanpa isian, nama wilayah putih dengan tepi gelap agar terbaca di atas citra. */
@@ -304,10 +324,10 @@ async function bacaShp(base, namaDI) {
 
   /* kunci = nama di IRIGASI_LAYER (config.js); nama = tulisan di menu sidebar */
   const DEF = [
-    { kunci: 'sawah_irigasi',    nama: 'Sawah Irigasi',    pane: 'pSawah',    z: 420, titik: false },
-    { kunci: 'saluran_irigasi',  nama: 'Saluran Irigasi',  pane: 'pSaluran',  z: 450, titik: false },
-    { kunci: 'bangunan_irigasi', nama: 'Bangunan Irigasi', pane: 'pBangunan', z: 460, titik: true },
-    { kunci: 'bendung',          nama: 'Bendung',          pane: 'pBendung',  z: 470, titik: true }
+    { kunci: 'sawah_irigasi',    nama: 'Sawah Irigasi',    singkat: 'sawah',    pane: 'pSawah',    z: 420, titik: false },
+    { kunci: 'saluran_irigasi',  nama: 'Saluran Irigasi',  singkat: 'saluran',  pane: 'pSaluran',  z: 450, titik: false },
+    { kunci: 'bangunan_irigasi', nama: 'Bangunan Irigasi', singkat: 'bangunan', pane: 'pBangunan', z: 460, titik: true },
+    { kunci: 'bendung',          nama: 'Bendung',          singkat: 'bendung',  pane: 'pBendung',  z: 470, titik: true }
   ];
 
   /* cari id item menu berdasarkan namanya */
@@ -413,7 +433,7 @@ async function bacaShp(base, namaDI) {
       bendung: () => cfg.style
     }[d.kunci];
 
-    const layer = L.geoJSON(null, {
+    const opsi = {
       pane: d.pane,
       pointToLayer: d.kunci === 'bendung'
         ? (f, ll) => L.marker(ll, {
@@ -431,30 +451,41 @@ async function bacaShp(base, namaDI) {
           l.bindTooltip(esc(t(p.nama)), { sticky: true });
         }
       }
-    });
-
-    /* titik & garis menyesuaikan ukuran saat zoom berubah */
-    if (d.kunci === 'bangunan_irigasi' || d.kunci === 'saluran_irigasi') {
-      peta.on('zoomend', () => layer.setStyle(gaya));
-    }
-
-    const id = idMenu[d.nama.toLowerCase()];
-    if (!id) console.warn('Item menu tidak ditemukan untuk:', d.nama, '(cek nama di config.js)');
+    };
 
     const legenda = (d.kunci === 'saluran_irigasi' || d.kunci === 'bangunan_irigasi')
       ? { judul: d.nama + ' (kondisi)', isi: LEGENDA_KONDISI }
       : { judul: d.nama, isi: [{ warna: d.kunci === 'bendung' ? cfg.style.fillColor : cfg.style.color, label: d.nama }] };
 
-    /* daftarkan ke menu: setelah ini "Belum tersedia" hilang */
-    Fitur.daftar(id || d.kunci, layer, false, legenda);
+    /* satu layer per daerah irigasi: menu Irigasi → DI … → Bendung/Saluran/Bangunan/Sawah */
+    const perDI = {};
+    IRIGASI_DI.forEach((di) => {
+      const layer = L.geoJSON(null, opsi);
+      perDI[di.nama] = layer;
+      if (d.kunci === 'bangunan_irigasi' || d.kunci === 'saluran_irigasi') {
+        peta.on('zoomend', () => { if (peta.hasLayer(layer)) layer.setStyle(gaya); });
+        layer.on('add', () => layer.setStyle(gaya));
+      }
+      /* daftarkan ke menu: setelah ini "Belum tersedia" hilang */
+      Fitur.daftar(`di-${di.id}-${d.singkat}`, layer, false, legenda);
+    });
 
-    /* isi data di latar belakang; kondisi terburuk digambar paling atas supaya tidak tertutup yang baik */
+    /* isi data di latar belakang lalu dibagi per DI (kolom nama_di);
+       kondisi terburuk digambar paling atas supaya tidak tertutup yang baik */
     muat(cfg).then((fitur) => {
       if (d.kunci === 'bangunan_irigasi' || d.kunci === 'saluran_irigasi') {
         fitur.sort((x, y) => tingkat((x.properties || {}).kondisi) - tingkat((y.properties || {}).kondisi));
       }
-      layer.addData({ type: 'FeatureCollection', features: fitur });
-      console.log(d.kunci, '→', fitur.length, 'fitur');
+      const kelompok = {};
+      fitur.forEach((f) => {
+        const di = t((f.properties || {}).nama_di);
+        (kelompok[di] = kelompok[di] || []).push(f);
+      });
+      Object.entries(kelompok).forEach(([di, fs]) => {
+        if (perDI[di]) perDI[di].addData({ type: 'FeatureCollection', features: fs });
+        else console.warn(d.kunci, ': DI tidak dikenal di IRIGASI_DI →', di, `(${fs.length} fitur)`);
+      });
+      console.log(d.kunci, '→', fitur.length, 'fitur dalam', Object.keys(kelompok).length, 'DI');
     }).catch((e) => console.error('Gagal memuat', d.kunci, e));
   });
 })();
@@ -654,10 +685,89 @@ async function bacaShp(base, namaDI) {
   }
 
 
+  /* ---------- Sorot situ (otomatis, tidak ada di menu) ----------
+     Begitu situ suatu wilayah dicentang, area di luar situ digelapkan dan sekitar SETIAP situ wilayah itu
+     dibiarkan terang (tepi melunak). Data situ berupa titik, jadi "area situ" = lingkaran di sekitar titik
+     dengan jari-jari dari Luas KIB (setara luas lingkaran, dikali 2), minimal 60 m dan 16 piksel di layar,
+     sehingga situ tanpa luas atau berstatus hilang tetap tersorot. Tidak ada wilayah tercentang: peta normal. */
+  const GELAP = 'rgba(6, 18, 38, 0.5)';
+  peta.createPane('pSorot').style.zIndex = 474;      // di atas sungai & irigasi, di bawah penutup wilayah lain
+  peta.getPane('pSorot').style.pointerEvents = 'none';
+  const kunciLuas = (pr) => Object.keys(pr).find((k) => /^luas/i.test(k));
+  const situSorot = dataSitu.filter((f) => f.geometry && f.geometry.type === 'Point'
+    && Number.isFinite(f.geometry.coordinates[0]) && Number.isFinite(f.geometry.coordinates[1]))
+    .map((f) => {
+      const pr = f.properties || {};
+      const k = kunciLuas(pr);
+      const luas = k ? Number(String(pr[k]).replace(',', '.')) : 0;
+      return {
+        wilayah: pr.wilayah, lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0],
+        meter: Math.max(luas > 0 ? Math.sqrt(luas / Math.PI) * 2 : 0, 60)
+      };
+    });
+  if (situSorot.length !== dataSitu.length) console.warn('Sorot situ: ada situ tanpa koordinat titik yang sah', dataSitu.length - situSorot.length);
+
+  const Sorot = L.Layer.extend({
+    onAdd(map) {
+      this._map = map;
+      this._kanvas = L.DomUtil.create('canvas', 'leaflet-sorot');
+      this._kanvas.style.pointerEvents = 'none';
+      this._kanvas.setAttribute('aria-hidden', 'true');
+      map.getPane('pSorot').appendChild(this._kanvas);
+      this._gambar = () => {
+        if (this._raf) return;
+        this._raf = window.requestAnimationFrame(() => { this._raf = 0; this.perbarui(); });
+      };
+      map.on('move zoom moveend zoomend resize viewreset', this._gambar);
+      this.perbarui();
+    },
+    onRemove(map) {
+      map.off('move zoom moveend zoomend resize viewreset', this._gambar);
+      L.DomUtil.remove(this._kanvas);
+    },
+    perbarui() {
+      if (!this._map || !this._kanvas) return;
+      const map = this._map, kv = this._kanvas, ukuran = map.getSize();
+      const dpr = window.devicePixelRatio || 1;
+      const lebar = Math.round(ukuran.x * dpr), tinggi = Math.round(ukuran.y * dpr);
+      if (kv.width !== lebar || kv.height !== tinggi) {
+        kv.width = lebar; kv.height = tinggi;
+        kv.style.width = ukuran.x + 'px'; kv.style.height = ukuran.y + 'px';
+      }
+      L.DomUtil.setPosition(kv, map.containerPointToLayerPoint([0, 0]));
+      const ctx = kv.getContext && kv.getContext('2d');
+      if (!ctx) return;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.clearRect(0, 0, kv.width, kv.height);
+      this.jumlahTersorot = 0;
+      if (!terpilih.size) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = GELAP;
+      ctx.fillRect(0, 0, ukuran.x, ukuran.y);
+      ctx.globalCompositeOperation = 'destination-out';
+      const mPerPx = (lat) => 156543.03392 * Math.cos(lat * Math.PI / 180) / Math.pow(2, map.getZoom());
+      situSorot.forEach((s) => {
+        if (!terpilih.has(s.wilayah)) return;
+        const t = map.latLngToContainerPoint([s.lat, s.lng]);
+        const r = Math.max(s.meter / mPerPx(s.lat), 16);
+        if (t.x < -r || t.y < -r || t.x > ukuran.x + r || t.y > ukuran.y + r) return;   // di luar layar
+        const g = ctx.createRadialGradient(t.x, t.y, r * 0.65, t.x, t.y, r);
+        g.addColorStop(0, 'rgba(0,0,0,1)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(t.x, t.y, r, 0, Math.PI * 2); ctx.fill();
+        this.jumlahTersorot++;
+      });
+    }
+  });
+  const sorot = new Sorot().addTo(peta);   // selalu aktif; hanya menggelapkan bila ada wilayah situ tercentang
+  window.sorotSitu = sorot;
+
   Object.keys(WILAYAH).forEach((w) => {
     const ly = layerWilayah[w];
-    ly.on('add', (e) => { if (e.target !== ly) return; terpilih.add(w); terapkanFokus(); });
-    ly.on('remove', (e) => { if (e.target !== ly) return; terpilih.delete(w); terapkanFokus(); });
+    ly.on('add', (e) => { if (e.target !== ly) return; terpilih.add(w); terapkanFokus(); sorot.perbarui(); });
+    ly.on('remove', (e) => { if (e.target !== ly) return; terpilih.delete(w); terapkanFokus(); sorot.perbarui(); });
   });
 })();
 
@@ -1172,7 +1282,7 @@ async function bacaShp(base, namaDI) {
     if (!peta.getBounds().intersects(BATAS_ORTHO) || peta.getZoom() < 15) peta.flyToBounds(BATAS_ORTHO, { maxZoom: 17 });
     pesan('Orthophoto Situ Bahar (Kel. Sukamaju, Kec. Cilodong, Kota Depok). Tampil mulai zoom 14.');
   });
-  Fitur.daftar(id('Orthophoto Situ', 'orthophoto-situ'), ortho, false, {
+  Fitur.daftar('orthophoto-situ', ortho, false, {
     judul: 'Orthophoto Situ', isi: [{ warna: '#7a9a5a', label: 'Situ Bahar, Depok (drone BBWS)' }]
   });
 })();
@@ -1205,10 +1315,30 @@ document.addEventListener('keydown', (e) => {
     }
 });
 
+/* Login demo (prototipe): akun ada di ADMIN.akunDemo, js/config.js.
+   Dicek di browser, jadi belum aman untuk dipasang di internet. */
+const pesanLogin = document.createElement('p');
+pesanLogin.className = 'login-pesan';
+pesanLogin.setAttribute('role', 'alert');
+formLogin.appendChild(pesanLogin);
+if (sessionStorage.getItem('cilcisAdmin') && btnLogin) btnLogin.querySelector('span').textContent = 'Panel Admin';
+btnLogin.addEventListener('click', (e) => {
+    if (sessionStorage.getItem('cilcisAdmin')) { e.stopImmediatePropagation(); location.href = 'admin.html'; }
+}, true);
+if (location.hash === '#login' && btnLogin) loginModal.style.display = 'flex';
+
 formLogin.addEventListener('submit', (e) => {
     e.preventDefault();
-
-    alert('Fitur autentikasi belum terhubung ke database.');
+    const user = document.getElementById('login-username').value.trim().toLowerCase();
+    const sandi = document.getElementById('login-password').value;
+    const akun = ((typeof ADMIN !== 'undefined' && ADMIN.akunDemo) || [])
+        .find((a) => a.user.toLowerCase() === user && a.sandi === sandi);
+    if (!akun) {
+        pesanLogin.textContent = 'Username atau password salah.';
+        return;
+    }
+    sessionStorage.setItem('cilcisAdmin', JSON.stringify({ nama: akun.nama, peran: akun.peran || '', masuk: Date.now() }));
+    location.href = 'admin.html';
 });
 
 /* ==========================================================================

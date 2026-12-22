@@ -353,3 +353,13 @@ body{display:flex;flex-direction:column;font-family:var(--font);color:var(--ink)
 #kaki-sumber{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
 /* item tautan Bhumi: nama di atas, keterangan di bawah */
 .item:has(.tautan-item){display:block;padding-left:calc(16px + 9px + var(--item-pl, 0px))}
+.login-pesan{margin:10px 0 0;min-height:1.2em;color:#b3261e;font-size:14px;font-weight:600}
+.leaflet-sorot{position:absolute;left:0;top:0}
+/* sub-menu di dalam menu (mis. Sungai → Orde 1/2/3) */
+#menu details.sub{border-bottom:0}
+#menu details.sub>summary{padding:5px 0;font-weight:600;color:var(--ink,#1c2b3a);gap:8px;background:none}
+#menu details.sub>summary:hover{background:none;color:var(--biru)}
+#menu details.sub>summary::after{width:7px;height:7px;margin-right:2px}
+#menu details.sub[open]>summary{background:none}
+#menu details.sub>summary .jml{font-size:.68rem;padding:0 7px}
+.daftar-sub{padding:0 0 4px 14px;margin-left:3px;border-left:2px solid var(--line)}
